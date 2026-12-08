@@ -6,5 +6,6 @@
     "license": "LGPL-3",
     "depends": ["base", "hr", "mail"],
     "application": True,
+    "data": ["data/sequence.xml"],
     "installable": True,
 }
