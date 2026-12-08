@@ -13,3 +13,4 @@ access_reason_dept_manager,helpdesk.reason.dept.manager,model_it_helpdesk_reason
 access_reason_transfer_admin,helpdesk.reason.transfer.admin,model_it_helpdesk_reason_wizard,it_helpdesk.group_transfer_admin,1,1,1,0
 access_assign_it_manager,helpdesk.assign.it.manager,model_it_helpdesk_assign_wizard,it_helpdesk.group_it_manager,1,1,1,0
 access_priority_it_manager,helpdesk.priority.it.manager,model_it_helpdesk_priority_wizard,it_helpdesk.group_it_manager,1,1,1,0
+access_close_it_staff,helpdesk.close.it.staff,model_it_helpdesk_close_wizard,it_helpdesk.group_it_staff,1,1,1,0

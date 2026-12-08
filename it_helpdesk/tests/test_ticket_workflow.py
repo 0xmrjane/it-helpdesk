@@ -209,3 +209,39 @@ class TestTicketWorkflow(TransactionCase):
         self._denied(lambda: ticket.with_user(self.it_staff_a).action_assign(self.it_staff_a))
         ticket.with_user(self.it_manager_staff).action_assign(self.it_manager_staff)
         self.assertEqual(ticket.sudo().assignee_id, self.it_manager_staff)
+
+    def test_start_close_and_no_shortcuts(self):
+        ticket = self._ticket()
+        ticket.action_submit()
+        ticket.with_user(self.manager_a).action_approve()
+        self._denied(lambda: ticket.with_user(self.it_manager).action_close("Resolved"))
+        ticket.with_user(self.it_manager).action_assign(self.it_staff_a)
+        staff_ticket = ticket.with_user(self.it_staff_a)
+        self._denied(lambda: staff_ticket.action_close("Resolved"))
+        self._denied(lambda: ticket.with_user(self.it_staff_b).action_start())
+        staff_ticket.action_start()
+        self.assertEqual(ticket.sudo().state, "in_progress")
+        self._denied(lambda: staff_ticket.action_start())
+        with self.assertRaises(ValidationError):
+            staff_ticket.action_close("  ")
+        self.assertEqual(ticket.sudo().state, "in_progress")
+        action = staff_ticket.action_open_close_wizard()
+        self.assertEqual(action["context"]["default_ticket_id"], ticket.id)
+        wizard = self.env["it.helpdesk.close.wizard"].with_user(self.it_staff_a).create({
+            "ticket_id": ticket.id, "resolution_note": "Replaced cable",
+        })
+        wizard.action_confirm()
+        self.assertEqual(ticket.sudo().state, "closed")
+        self.assertEqual(ticket.sudo().resolution_note, "Replaced cable")
+        self.assertFalse(ticket.sudo().activity_ids.filtered(lambda a: a.user_id == self.it_staff_a))
+        self._denied(lambda: staff_ticket.action_start())
+        self._denied(lambda: staff_ticket.action_close("Again"))
+        self._denied(lambda: ticket.action_cancel())
+
+    def test_reserved_payload_on_returned_ticket_is_atomic(self):
+        ticket = self._ticket()
+        ticket.action_submit()
+        ticket.with_user(self.manager_a).action_return("Add more details")
+        self._denied(lambda: ticket.write({"subject": "Tampered", "state": "queued"}))
+        self.assertEqual(ticket.subject, "Problem")
+        self.assertEqual(ticket.state, "returned")

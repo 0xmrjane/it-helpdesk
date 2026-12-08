@@ -304,3 +304,28 @@ class HelpdeskTicket(models.Model):
             "res_model": "it.helpdesk.priority.wizard", "view_mode": "form", "target": "new",
             "context": {"default_ticket_id": self.id},
         }
+
+    def action_start(self):
+        self._guard_action({"assigned"}, actor_field="assignee_id")
+        for ticket in self:
+            ticket._write_workflow({"state": "in_progress"})
+        return True
+
+    def action_close(self, note):
+        self._guard_action({"in_progress"}, actor_field="assignee_id")
+        cleaned = (note or "").strip()
+        if not cleaned:
+            raise ValidationError(_("A resolution note is required."))
+        for ticket in self:
+            ticket.activity_feedback(["mail.mail_activity_data_todo"], user_id=self.env.uid)
+            ticket._write_workflow({"state": "closed", "resolution_note": cleaned})
+        return True
+
+    def action_open_close_wizard(self):
+        self._guard_action({"in_progress"}, actor_field="assignee_id")
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window", "name": "Close IT request",
+            "res_model": "it.helpdesk.close.wizard", "view_mode": "form", "target": "new",
+            "context": {"default_ticket_id": self.id},
+        }
