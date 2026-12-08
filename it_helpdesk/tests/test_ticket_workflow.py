@@ -14,12 +14,28 @@ class TestTicketWorkflow(TransactionCase):
         employee_group = cls.env.ref("it_helpdesk.group_employee")
         manager_group = cls.env.ref("it_helpdesk.group_dept_manager")
         it_manager_group = cls.env.ref("it_helpdesk.group_it_manager")
+        it_staff_group = cls.env.ref("it_helpdesk.group_it_staff")
         transfer_group = cls.env.ref("it_helpdesk.group_transfer_admin")
         cls.other_company = cls.env["res.company"].create({"name": "Transferred company"})
         cls.requester = cls._user("Workflow requester", "workflow.requester", employee_group)
         cls.manager_a = cls._user("Approver A", "workflow.approver.a", manager_group)
         cls.manager_b = cls._user("Approver B", "workflow.approver.b", manager_group)
         cls.it_manager = cls._user("IT manager", "workflow.it.manager", it_manager_group)
+        cls.it_staff_a = cls._user("IT worker A", "workflow.it.worker.a", it_staff_group)
+        cls.it_staff_b = cls._user("IT worker B", "workflow.it.worker.b", it_staff_group)
+        cls.it_manager_staff = cls.env["res.users"].create({
+            "name": "IT manager and staff", "login": "workflow.it.self",
+            "email": "workflow.it.self@example.invalid",
+            "groups_id": [Command.set([it_staff_group.id, it_manager_group.id])],
+            "company_id": company.id, "company_ids": [Command.set([company.id])],
+        })
+        cls.other_company_staff = cls.env["res.users"].create({
+            "name": "Other company IT worker", "login": "workflow.it.other",
+            "email": "workflow.it.other@example.invalid",
+            "groups_id": [Command.set([it_staff_group.id])],
+            "company_id": cls.other_company.id,
+            "company_ids": [Command.set([cls.other_company.id])],
+        })
         cls.transfer_admin = cls._user("Transfer admin", "workflow.transfer", transfer_group)
         cls.transfer_it_manager = cls.env["res.users"].create({
             "name": "Transfer and IT manager", "login": "workflow.transfer.it",
@@ -150,3 +166,46 @@ class TestTicketWorkflow(TransactionCase):
         self.employee.sudo().write({"company_id": self.other_company.id})
         self.assertTrue(queued.sudo().employee_company_mismatch)
         self._denied(lambda: queued.with_user(self.transfer_it_manager).action_cancel_company_move("Moved"))
+
+    def test_triage_priority_assignment_and_reassignment(self):
+        ticket = self._ticket()
+        ticket.action_submit()
+        ticket.with_user(self.manager_a).action_approve()
+        manager_ticket = ticket.with_user(self.it_manager)
+        with self.assertRaises(ValidationError):
+            manager_ticket.action_set_priority("urgent")
+        manager_ticket.action_set_priority("high")
+        self.assertEqual(ticket.sudo().it_priority, "high")
+        message_count = len(ticket.sudo().message_ids)
+        manager_ticket.action_set_priority("high")
+        self.assertEqual(len(ticket.sudo().message_ids), message_count)
+        self._denied(lambda: manager_ticket.action_assign(self.manager_a))
+        self._denied(lambda: manager_ticket.action_assign(self.other_company_staff))
+        self.assertEqual(ticket.sudo().state, "queued")
+        manager_ticket.action_assign(self.it_staff_a)
+        self.assertEqual(ticket.sudo().state, "assigned")
+        self.assertEqual(ticket.sudo().assignee_id, self.it_staff_a)
+        self.assertTrue(ticket.sudo().activity_ids.filtered(lambda a: a.user_id == self.it_staff_a))
+        self._denied(lambda: manager_ticket.action_assign(self.it_staff_b))
+        before_messages = len(ticket.sudo().message_ids)
+        before_activities = len(ticket.sudo().activity_ids)
+        manager_ticket.action_reassign(self.it_staff_a)
+        self.assertEqual(len(ticket.sudo().message_ids), before_messages)
+        self.assertEqual(len(ticket.sudo().activity_ids), before_activities)
+        manager_ticket.action_reassign(self.it_staff_b)
+        self.assertEqual(ticket.sudo().state, "assigned")
+        self.assertEqual(ticket.sudo().assignee_id, self.it_staff_b)
+        self.assertFalse(ticket.sudo().activity_ids.filtered(lambda a: a.user_id == self.it_staff_a))
+        self.assertTrue(ticket.sudo().activity_ids.filtered(lambda a: a.user_id == self.it_staff_b))
+        ticket.sudo().write({"state": "in_progress"})
+        manager_ticket.action_reassign(self.it_staff_a)
+        self.assertEqual(ticket.sudo().state, "in_progress")
+        self.assertEqual(ticket.sudo().assignee_id, self.it_staff_a)
+
+    def test_self_assign_requires_both_roles(self):
+        ticket = self._ticket()
+        ticket.action_submit()
+        ticket.with_user(self.manager_a).action_approve()
+        self._denied(lambda: ticket.with_user(self.it_staff_a).action_assign(self.it_staff_a))
+        ticket.with_user(self.it_manager_staff).action_assign(self.it_manager_staff)
+        self.assertEqual(ticket.sudo().assignee_id, self.it_manager_staff)

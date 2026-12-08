@@ -238,3 +238,69 @@ class HelpdeskTicket(models.Model):
             "res_model": "it.helpdesk.reason.wizard", "view_mode": "form", "target": "new",
             "context": {"default_ticket_id": self.id, "default_action_type": "cancel_company_move"},
         }
+
+    def action_set_priority(self, priority):
+        self._guard_action(
+            {"queued", "assigned", "in_progress"},
+            group_xmlid="it_helpdesk.group_it_manager",
+        )
+        if priority not in dict(PRIORITIES):
+            raise ValidationError(_("Invalid IT priority."))
+        for ticket in self:
+            if ticket.it_priority != priority:
+                ticket._write_workflow({"it_priority": priority})
+        return True
+
+    def _assignee(self, user):
+        user_id = user.id if isinstance(user, models.BaseModel) else user
+        target = self.env["res.users"].browse(user_id).exists()
+        if not target or not target.active or not target.has_group("it_helpdesk.group_it_staff"):
+            _deny()
+        for ticket in self:
+            if ticket.company_id not in target.company_ids:
+                _deny()
+        return target
+
+    def action_assign(self, user):
+        self._guard_action({"queued"}, group_xmlid="it_helpdesk.group_it_manager")
+        target = self._assignee(user)
+        for ticket in self:
+            ticket.activity_feedback(["mail.mail_activity_data_todo"], user_id=self.env.uid)
+            ticket._write_workflow({"state": "assigned", "assignee_id": target.id})
+            ticket.activity_schedule("mail.mail_activity_data_todo", user_id=target.id, summary="Resolve IT request")
+        return True
+
+    def action_reassign(self, user):
+        self._guard_action({"assigned", "in_progress"}, group_xmlid="it_helpdesk.group_it_manager")
+        target = self._assignee(user)
+        for ticket in self:
+            if ticket.assignee_id == target:
+                continue
+            ticket.activity_unlink(["mail.mail_activity_data_todo"], user_id=ticket.assignee_id.id)
+            ticket._write_workflow({"assignee_id": target.id})
+            ticket.activity_schedule("mail.mail_activity_data_todo", user_id=target.id, summary="Resolve IT request")
+        return True
+
+    def _open_assign_wizard(self, action_type, states):
+        self._guard_action(states, group_xmlid="it_helpdesk.group_it_manager")
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window", "name": "Assign IT request",
+            "res_model": "it.helpdesk.assign.wizard", "view_mode": "form", "target": "new",
+            "context": {"default_ticket_id": self.id, "default_action_type": action_type},
+        }
+
+    def action_open_assign_wizard(self):
+        return self._open_assign_wizard("assign", {"queued"})
+
+    def action_open_reassign_wizard(self):
+        return self._open_assign_wizard("reassign", {"assigned", "in_progress"})
+
+    def action_open_priority_wizard(self):
+        self._guard_action({"queued", "assigned", "in_progress"}, group_xmlid="it_helpdesk.group_it_manager")
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window", "name": "Set IT priority",
+            "res_model": "it.helpdesk.priority.wizard", "view_mode": "form", "target": "new",
+            "context": {"default_ticket_id": self.id},
+        }
