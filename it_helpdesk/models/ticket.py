@@ -194,3 +194,47 @@ class HelpdeskTicket(models.Model):
 
     def action_open_reject_wizard(self):
         return self._open_reason_wizard("reject")
+
+    def action_cancel(self):
+        self._guard_action({"draft", "pending_approval", "returned"}, actor_field="requester_id")
+        for ticket in self:
+            if ticket.approver_id:
+                ticket._approval_activity_done()
+            ticket._write_workflow({
+                "state": "cancelled", "cancel_type": "self",
+                "cancelled_by": self.env.uid, "cancelled_at": fields.Datetime.now(),
+            })
+        return True
+
+    def _guard_company_move(self):
+        self._guard_action(
+            {"draft", "pending_approval", "returned"},
+            group_xmlid="it_helpdesk.group_transfer_admin",
+        )
+        for ticket in self:
+            if ticket.employee_id.sudo().company_id == ticket.company_id:
+                _deny()
+
+    def action_cancel_company_move(self, reason):
+        self._guard_company_move()
+        cleaned = (reason or "").strip()
+        if not cleaned:
+            raise ValidationError(_("A reason is required."))
+        for ticket in self:
+            if ticket.approver_id:
+                ticket._approval_activity_done()
+            ticket._write_workflow({
+                "state": "cancelled", "cancel_type": "admin_company_move",
+                "cancel_reason": cleaned, "cancelled_by": self.env.uid,
+                "cancelled_at": fields.Datetime.now(),
+            })
+        return True
+
+    def action_open_cancel_company_move_wizard(self):
+        self._guard_company_move()
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window", "name": "Transfer cancellation",
+            "res_model": "it.helpdesk.reason.wizard", "view_mode": "form", "target": "new",
+            "context": {"default_ticket_id": self.id, "default_action_type": "cancel_company_move"},
+        }
