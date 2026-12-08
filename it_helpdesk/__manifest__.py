@@ -6,6 +6,6 @@
     "license": "LGPL-3",
     "depends": ["base", "hr", "mail"],
     "application": True,
-    "data": ["data/sequence.xml"],
+    "data": ["security/helpdesk_security.xml", "security/ir.model.access.csv", "data/sequence.xml"],
     "installable": True,
 }

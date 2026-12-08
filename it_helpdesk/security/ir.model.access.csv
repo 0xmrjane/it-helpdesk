@@ -1,0 +1,11 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_ticket_employee,helpdesk.ticket.employee,model_it_helpdesk_ticket,it_helpdesk.group_employee,1,1,1,0
+access_ticket_dept_manager,helpdesk.ticket.dept.manager,model_it_helpdesk_ticket,it_helpdesk.group_dept_manager,1,1,0,0
+access_ticket_it_staff,helpdesk.ticket.it.staff,model_it_helpdesk_ticket,it_helpdesk.group_it_staff,1,1,0,0
+access_ticket_it_manager,helpdesk.ticket.it.manager,model_it_helpdesk_ticket,it_helpdesk.group_it_manager,1,1,0,0
+access_ticket_transfer_admin,helpdesk.ticket.transfer.admin,model_it_helpdesk_ticket,it_helpdesk.group_transfer_admin,1,1,0,0
+access_category_employee,helpdesk.category.employee,model_it_helpdesk_category,it_helpdesk.group_employee,1,0,0,0
+access_category_dept_manager,helpdesk.category.dept.manager,model_it_helpdesk_category,it_helpdesk.group_dept_manager,1,0,0,0
+access_category_it_staff,helpdesk.category.it.staff,model_it_helpdesk_category,it_helpdesk.group_it_staff,1,0,0,0
+access_category_it_manager,helpdesk.category.it.manager,model_it_helpdesk_category,it_helpdesk.group_it_manager,1,1,1,1
+access_category_transfer_admin,helpdesk.category.transfer.admin,model_it_helpdesk_category,it_helpdesk.group_transfer_admin,1,0,0,0

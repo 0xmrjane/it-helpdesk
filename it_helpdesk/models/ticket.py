@@ -1,7 +1,22 @@
 from odoo import api, fields, models, _
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ValidationError
 
 PRIORITIES = [("low", "Low"), ("normal", "Normal"), ("high", "High"), ("critical", "Critical")]
+DENIED = "ไม่สามารถดำเนินการกับรายการนี้ได้"
+CREATE_ALLOWED_FIELDS = {"employee_id", "subject", "description", "category_id", "requested_urgency"}
+WRITE_ALLOWED_FIELDS = {"subject", "description", "category_id", "requested_urgency"}
+# mail.thread updates these when attachments or followers change.
+MAIL_INTERNAL_FIELDS = {"message_main_attachment_id", "message_follower_ids", "activity_ids"}
+RESERVED_FIELDS = {
+    "name", "requester_id", "company_id", "employee_id", "state", "department_id",
+    "approver_id", "approved_by", "approved_at", "assignee_id", "it_priority",
+    "return_reason", "reject_reason", "resolution_note", "cancel_type", "cancel_reason",
+    "cancelled_by", "cancelled_at", "employee_company_mismatch",
+}
+
+
+def _deny():
+    raise AccessError(DENIED)
 
 
 class HelpdeskCategory(models.Model):
@@ -19,7 +34,7 @@ class HelpdeskTicket(models.Model):
 
     name = fields.Char(required=True, readonly=True, copy=False, index=True)
     requester_id = fields.Many2one("res.users", required=True, readonly=True, copy=False)
-    employee_id = fields.Many2one("hr.employee", required=True, ondelete="restrict", copy=False, check_company=False)
+    employee_id = fields.Many2one("hr.employee", required=True, readonly=True, ondelete="restrict", copy=False, check_company=False)
     company_id = fields.Many2one("res.company", required=True, readonly=True, copy=False)
     subject = fields.Char(required=True)
     description = fields.Text()
@@ -48,17 +63,53 @@ class HelpdeskTicket(models.Model):
     @api.depends("employee_id.company_id", "company_id")
     def _compute_company_mismatch(self):
         for ticket in self:
-            company = ticket.employee_id.company_id
+            company = ticket.employee_id.sudo().company_id
             ticket.employee_company_mismatch = bool(company and ticket.company_id and company != ticket.company_id)
 
     @api.model_create_multi
     def create(self, vals_list):
+        if self.env.su:
+            return super().create(vals_list)
+        if any("default_%s" % field in self.env.context for field in RESERVED_FIELDS):
+            _deny()
         prepared = []
         for values in vals_list:
+            if set(values) - CREATE_ALLOWED_FIELDS:
+                _deny()
             employee = self.env["hr.employee"].sudo().browse(values.get("employee_id")).exists()
-            if not employee or employee.user_id != self.env.user or employee.company_id not in self.env.companies:
-                raise AccessError(_("ไม่สามารถดำเนินการกับรายการนี้ได้"))
+            if not employee or not employee.active or employee.user_id != self.env.user or employee.company_id not in self.env.companies:
+                raise ValidationError(_("Employee must be active and belong to the current user and an enabled company."))
             company = employee.company_id
-            number = self.env["ir.sequence"].with_company(company).next_by_code(self._name)
+            number = self.env["ir.sequence"].sudo().with_company(company).next_by_code(self._name)
             prepared.append(dict(values, name=number, state="draft", requester_id=self.env.uid, company_id=company.id))
         return super().create(prepared)
+
+    def _check_ticket_write_access(self):
+        if not self.ids:
+            return
+        found = self.search([("id", "in", self.ids)])
+        if len(found) != len(self.ids):
+            _deny()
+        try:
+            found.check_access("write")
+        except AccessError:
+            _deny()
+        if any(ticket.company_id not in self.env.companies for ticket in found):
+            _deny()
+
+    def write(self, vals):
+        if self.env.su:
+            return super().write(vals)
+        self._check_ticket_write_access()
+        if set(vals) <= MAIL_INTERNAL_FIELDS:
+            return super().write(vals)
+        if set(vals) - WRITE_ALLOWED_FIELDS:
+            _deny()
+        if any(ticket.requester_id != self.env.user or ticket.state not in ("draft", "returned") for ticket in self):
+            _deny()
+        return super().write(vals)
+
+    def copy(self, default=None):
+        if not self.env.su:
+            _deny()
+        return super().copy(default)
