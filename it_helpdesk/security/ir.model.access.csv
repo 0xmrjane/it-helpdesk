@@ -9,3 +9,5 @@ access_category_dept_manager,helpdesk.category.dept.manager,model_it_helpdesk_ca
 access_category_it_staff,helpdesk.category.it.staff,model_it_helpdesk_category,it_helpdesk.group_it_staff,1,0,0,0
 access_category_it_manager,helpdesk.category.it.manager,model_it_helpdesk_category,it_helpdesk.group_it_manager,1,1,1,1
 access_category_transfer_admin,helpdesk.category.transfer.admin,model_it_helpdesk_category,it_helpdesk.group_transfer_admin,1,0,0,0
+access_reason_dept_manager,helpdesk.reason.dept.manager,model_it_helpdesk_reason_wizard,it_helpdesk.group_dept_manager,1,1,1,0
+access_reason_transfer_admin,helpdesk.reason.transfer.admin,model_it_helpdesk_reason_wizard,it_helpdesk.group_transfer_admin,1,1,1,0

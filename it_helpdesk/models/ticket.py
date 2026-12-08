@@ -113,3 +113,84 @@ class HelpdeskTicket(models.Model):
         if not self.env.su:
             _deny()
         return super().copy(default)
+
+    def _guard_action(self, states, actor_field=None, group_xmlid=None):
+        self._check_ticket_write_access()
+        if group_xmlid and not self.env.user.has_group(group_xmlid):
+            _deny()
+        for ticket in self:
+            if ticket.state not in states or (actor_field and ticket[actor_field] != self.env.user):
+                _deny()
+
+    def _write_workflow(self, values):
+        # This deliberately bypasses only this model's content-field guard. The
+        # inherited write() and all ORM access checks still run as the caller.
+        return super().write(values)
+
+    def _approval_activity_done(self):
+        self.activity_feedback(["mail.mail_activity_data_todo"], user_id=self.approver_id.id)
+
+    def action_submit(self):
+        self._guard_action({"draft", "returned"}, actor_field="requester_id")
+        routing = {}
+        for ticket in self:
+            employee = ticket.employee_id.sudo()
+            department = employee.department_id
+            manager = department.manager_id.user_id
+            if (not employee.active or employee.company_id != ticket.company_id
+                    or not department or not manager or not manager.active
+                    or ticket.company_id not in manager.company_ids):
+                _deny()
+            routing[ticket.id] = (department.id, manager.id)
+        for ticket in self:
+            department_id, manager_id = routing[ticket.id]
+            ticket._write_workflow({
+                "state": "pending_approval", "department_id": department_id,
+                "approver_id": manager_id,
+            })
+            ticket.activity_schedule("mail.mail_activity_data_todo", user_id=manager_id, summary="Approve IT request")
+        return True
+
+    def action_approve(self):
+        self._guard_action({"pending_approval"}, actor_field="approver_id")
+        for ticket in self:
+            managers = self.env["res.users"].search([
+                ("groups_id", "in", [self.env.ref("it_helpdesk.group_it_manager").id]),
+                ("active", "=", True), ("company_ids", "in", [ticket.company_id.id]),
+            ])
+            ticket._approval_activity_done()
+            for manager in managers:
+                ticket.activity_schedule("mail.mail_activity_data_todo", user_id=manager.id, summary="Triage IT request")
+            ticket._write_workflow({"state": "queued", "approved_by": self.env.uid, "approved_at": fields.Datetime.now()})
+        return True
+
+    def _reason_action(self, reason, state, field):
+        self._guard_action({"pending_approval"}, actor_field="approver_id")
+        cleaned = (reason or "").strip()
+        if not cleaned:
+            raise ValidationError(_("A reason is required."))
+        for ticket in self:
+            ticket._approval_activity_done()
+            ticket._write_workflow({"state": state, field: cleaned})
+        return True
+
+    def action_return(self, reason):
+        return self._reason_action(reason, "returned", "return_reason")
+
+    def action_reject(self, reason):
+        return self._reason_action(reason, "rejected", "reject_reason")
+
+    def _open_reason_wizard(self, action_type):
+        self._guard_action({"pending_approval"}, actor_field="approver_id")
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window", "name": "Reason", "res_model": "it.helpdesk.reason.wizard",
+            "view_mode": "form", "target": "new",
+            "context": {"default_ticket_id": self.id, "default_action_type": action_type},
+        }
+
+    def action_open_return_wizard(self):
+        return self._open_reason_wizard("return")
+
+    def action_open_reject_wizard(self):
+        return self._open_reason_wizard("reject")
