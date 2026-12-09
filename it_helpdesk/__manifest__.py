@@ -10,5 +10,6 @@
         "security/helpdesk_security.xml", "security/ir.model.access.csv",
         "data/sequence.xml", "views/wizard_views.xml", "views/ticket_views.xml",
     ],
+    "demo": ["demo/helpdesk_demo.xml"],
     "installable": True,
 }

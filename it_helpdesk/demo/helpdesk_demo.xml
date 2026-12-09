@@ -1,0 +1,78 @@
+<odoo>
+    <record id="demo_company_other" model="res.company"><field name="name">Helpdesk Demo Second Company</field></record>
+
+    <record id="demo_user_employee" model="res.users">
+        <field name="name">Helpdesk Demo Requester</field><field name="login">helpdesk.demo.requester</field>
+        <field name="company_id" ref="base.main_company"/><field name="company_ids" eval="[(6, 0, [ref('base.main_company'), ref('demo_company_other')])]"/>
+        <field name="groups_id" eval="[(6, 0, [ref('group_employee')])]"/>
+    </record>
+    <record id="demo_user_manager" model="res.users">
+        <field name="name">Helpdesk Demo Department Manager</field><field name="login">helpdesk.demo.manager</field>
+        <field name="company_id" ref="base.main_company"/><field name="groups_id" eval="[(6, 0, [ref('group_dept_manager')])]"/>
+    </record>
+    <record id="demo_user_staff" model="res.users">
+        <field name="name">Helpdesk Demo IT Staff</field><field name="login">helpdesk.demo.staff</field>
+        <field name="company_id" ref="base.main_company"/><field name="groups_id" eval="[(6, 0, [ref('group_it_staff')])]"/>
+    </record>
+    <record id="demo_user_it_manager" model="res.users">
+        <field name="name">Helpdesk Demo IT Manager</field><field name="login">helpdesk.demo.it.manager</field>
+        <field name="company_id" ref="base.main_company"/><field name="groups_id" eval="[(6, 0, [ref('group_it_manager')])]"/>
+    </record>
+    <record id="demo_user_transfer" model="res.users">
+        <field name="name">Helpdesk Demo Transfer Admin</field><field name="login">helpdesk.demo.transfer</field>
+        <field name="company_id" ref="base.main_company"/><field name="groups_id" eval="[(6, 0, [ref('group_transfer_admin')])]"/>
+    </record>
+    <record id="demo_user_multi" model="res.users">
+        <field name="name">Helpdesk Demo Requester and Approver</field><field name="login">helpdesk.demo.multi</field>
+        <field name="company_id" ref="base.main_company"/><field name="groups_id" eval="[(6, 0, [ref('group_employee'), ref('group_dept_manager')])]"/>
+    </record>
+
+    <record id="demo_category_laptop" model="it.helpdesk.category"><field name="name">Laptop</field></record>
+    <record id="demo_category_network" model="it.helpdesk.category"><field name="name">Network</field></record>
+    <record id="demo_manager_employee" model="hr.employee">
+        <field name="name">Helpdesk Demo Department Manager</field><field name="user_id" ref="demo_user_manager"/><field name="company_id" ref="base.main_company"/>
+    </record>
+    <record id="demo_department" model="hr.department">
+        <field name="name">Helpdesk Demo Operations</field><field name="company_id" ref="base.main_company"/><field name="manager_id" ref="demo_manager_employee"/>
+    </record>
+    <record id="demo_employee" model="hr.employee">
+        <field name="name">Helpdesk Demo Requester</field><field name="user_id" ref="demo_user_employee"/><field name="company_id" ref="base.main_company"/><field name="department_id" ref="demo_department"/>
+    </record>
+    <record id="demo_multi_employee" model="hr.employee">
+        <field name="name">Helpdesk Demo Requester and Approver</field><field name="user_id" ref="demo_user_multi"/><field name="company_id" ref="base.main_company"/><field name="department_id" ref="demo_department"/>
+    </record>
+    <record id="demo_moved_employee" model="hr.employee">
+        <field name="name">Helpdesk Demo Moved Requester</field><field name="user_id" ref="demo_user_employee"/><field name="company_id" ref="demo_company_other"/>
+    </record>
+
+    <record id="demo_ticket_draft" model="it.helpdesk.ticket">
+        <field name="name">HD-DEMO-001</field><field name="subject">New laptop request</field><field name="employee_id" ref="demo_employee"/><field name="requester_id" ref="demo_user_employee"/><field name="company_id" ref="base.main_company"/><field name="category_id" ref="demo_category_laptop"/><field name="state">draft</field>
+    </record>
+    <record id="demo_ticket_pending" model="it.helpdesk.ticket">
+        <field name="name">HD-DEMO-002</field><field name="subject">Wi-Fi disconnects</field><field name="employee_id" ref="demo_employee"/><field name="requester_id" ref="demo_user_employee"/><field name="company_id" ref="base.main_company"/><field name="department_id" ref="demo_department"/><field name="approver_id" ref="demo_user_manager"/><field name="state">pending_approval</field>
+    </record>
+    <record id="demo_ticket_returned" model="it.helpdesk.ticket">
+        <field name="name">HD-DEMO-003</field><field name="subject">Software access details needed</field><field name="employee_id" ref="demo_employee"/><field name="requester_id" ref="demo_user_employee"/><field name="company_id" ref="base.main_company"/><field name="department_id" ref="demo_department"/><field name="approver_id" ref="demo_user_manager"/><field name="return_reason">Please describe the application.</field><field name="state">returned</field>
+    </record>
+    <record id="demo_ticket_queued" model="it.helpdesk.ticket">
+        <field name="name">HD-DEMO-004</field><field name="subject">Printer offline</field><field name="employee_id" ref="demo_employee"/><field name="requester_id" ref="demo_user_employee"/><field name="company_id" ref="base.main_company"/><field name="approved_by" ref="demo_user_manager"/><field name="state">queued</field>
+    </record>
+    <record id="demo_ticket_assigned" model="it.helpdesk.ticket">
+        <field name="name">HD-DEMO-005</field><field name="subject">VPN setup</field><field name="employee_id" ref="demo_employee"/><field name="requester_id" ref="demo_user_employee"/><field name="company_id" ref="base.main_company"/><field name="assignee_id" ref="demo_user_staff"/><field name="it_priority">normal</field><field name="state">assigned</field>
+    </record>
+    <record id="demo_ticket_in_progress" model="it.helpdesk.ticket">
+        <field name="name">HD-DEMO-006</field><field name="subject">Laptop slow startup</field><field name="employee_id" ref="demo_employee"/><field name="requester_id" ref="demo_user_employee"/><field name="company_id" ref="base.main_company"/><field name="assignee_id" ref="demo_user_staff"/><field name="it_priority">high</field><field name="state">in_progress</field>
+    </record>
+    <record id="demo_ticket_closed" model="it.helpdesk.ticket">
+        <field name="name">HD-DEMO-007</field><field name="subject">Monitor flicker fixed</field><field name="employee_id" ref="demo_employee"/><field name="requester_id" ref="demo_user_employee"/><field name="company_id" ref="base.main_company"/><field name="assignee_id" ref="demo_user_staff"/><field name="resolution_note">Replaced the display cable.</field><field name="state">closed</field>
+    </record>
+    <record id="demo_ticket_rejected" model="it.helpdesk.ticket">
+        <field name="name">HD-DEMO-008</field><field name="subject">Unsupported personal application</field><field name="employee_id" ref="demo_employee"/><field name="requester_id" ref="demo_user_employee"/><field name="company_id" ref="base.main_company"/><field name="approver_id" ref="demo_user_manager"/><field name="reject_reason">Only company applications are supported.</field><field name="state">rejected</field>
+    </record>
+    <record id="demo_ticket_cancelled" model="it.helpdesk.ticket">
+        <field name="name">HD-DEMO-009</field><field name="subject">No longer needed</field><field name="employee_id" ref="demo_employee"/><field name="requester_id" ref="demo_user_employee"/><field name="company_id" ref="base.main_company"/><field name="cancel_type">self</field><field name="cancelled_by" ref="demo_user_employee"/><field name="state">cancelled</field>
+    </record>
+    <record id="demo_ticket_transfer" model="it.helpdesk.ticket">
+        <field name="name">HD-DEMO-010</field><field name="subject">Transfer case for administrator</field><field name="employee_id" ref="demo_moved_employee"/><field name="requester_id" ref="demo_user_employee"/><field name="company_id" ref="base.main_company"/><field name="state">draft</field>
+    </record>
+</odoo>
