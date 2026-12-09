@@ -2,6 +2,56 @@
 
 [ภาษาไทย](#ภาษาไทย) · [English](#english)
 
+## Overview
+
+**IT Helpdesk for Odoo 18 Community** (`it_helpdesk`) is an addon that routes employee IT requests through department approval, IT triage, assignment and resolution, with company-transfer handling and per-role, per-company access control. It depends on `base`, `hr` and `mail`. The full Thai guide follows below; a detailed English guide starts at [English](#english). A companion project for Odoo development tooling: [odoo-dev-mcp](https://github.com/Mrjane888/odoo-dev-mcp).
+
+### Workflow
+
+```mermaid
+flowchart LR
+    D[Draft] -->|Submit| P[Pending approval]
+    P -->|Approve| Q[IT queue]
+    P -->|Return with reason| R[Returned]
+    R -->|Edit and resubmit| P
+    P -->|Reject with reason| X[Rejected]
+    D -->|Withdraw| C[Cancelled]
+    P -->|Withdraw| C
+    R -->|Withdraw| C
+    D -.->|Employee moved company: Transfer Administrator cancels| C
+    P -.->|Same| C
+    R -.->|Same| C
+    Q -->|IT manager sets priority and assigns| A[Assigned]
+    A -->|Reassign| A
+    A -->|Start work| I[In progress]
+    I -->|Close with resolution note| Z[Closed]
+```
+
+States in code: `draft`, `pending_approval`, `returned`, `queued`, `assigned`, `in_progress`, `closed`, `rejected`, `cancelled`. A requester can cancel (withdraw) only before the ticket enters the IT queue; company-transfer cancellation is available only in draft, pending approval or returned.
+
+### Security and multi-company highlights
+
+- Five independent groups: Employee, Department Manager, IT Staff, IT Manager, Transfer Administrator. Roles combine on one user.
+- Record rules per role: requesters see their own tickets, approvers see tickets routed to them (not drafts), IT staff see their assigned work, IT managers see the IT queue, and a global rule limits every ticket to the user's enabled companies.
+- Workflow actions re-check permissions, state and company on the server; they are not only hidden in the UI.
+- Tickets belong to the requester's employee company; the approver and IT assignee must have access to that company. A stored computed flag marks tickets whose employee has since moved to another company.
+- Case numbers (`HD-00001` style) come from an `ir.sequence`, assigned when the draft is created.
+- No credentials are shipped: demo users have no password, and the Compose file requires `ODOO_DB_PASSWORD` to be set.
+
+### Quick install with demo data
+
+```powershell
+$env:ODOO_DB_PASSWORD = 'choose-a-strong-local-password'
+docker compose up -d
+```
+
+Open <http://127.0.0.1:8069/web/database/manager>, create a database with **Load demonstration data**, then activate **IT Helpdesk** in **Apps**. Demo data adds six users (`helpdesk.demo.*`) and ten `HD-DEMO-*` tickets covering every state; set their passwords in **Settings → Users**. For an existing Odoo 18, copy `it_helpdesk` into your `addons_path` instead. Use demo data on disposable databases only.
+
+### Testing guide: RPC and web client
+
+- **Automated:** `odoo -d <test_database> -i it_helpdesk --test-enable --test-tags /it_helpdesk --stop-after-init` (tests in workflow, security and HTTP access files).
+- **RPC:** `test_ticket_access_http.py` authenticates as a user who can open Helpdesk but cannot read another user's request, posts to `/web/dataset/call_kw/it.helpdesk.ticket/web_read` (the call the web client makes), and asserts the ticket subject is not leaked and that a hidden ticket gives the same denial as a missing ID.
+- **Web client:** after setting demo passwords, sign in as each demo user and compare menus: My Requests, Department Approvals, IT Queue, My IT Work, Company Transfers. Walk one ticket through submit, approve, assign, start and close.
 ## ภาษาไทย
 
 โมดูลนี้เพิ่มระบบแจ้งปัญหา IT ให้ Odoo 18 Community ตั้งแต่พนักงานส่งคำขอ หัวหน้าฝ่ายอนุมัติ หัวหน้าทีม IT จัดลำดับและมอบหมายงาน จนเจ้าหน้าที่บันทึกผลและปิดเคส รวมถึงจัดการคำขอเมื่อพนักงานย้ายบริษัท

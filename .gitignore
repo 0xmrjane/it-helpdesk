@@ -1,6 +1,10 @@
 .env
+.env.*
 __pycache__/
 *.py[cod]
 .venv/
 .vscode/
 *.log
+*.pyc
+.idea/
+*.swp
