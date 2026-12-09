@@ -28,6 +28,12 @@ class TestTicketAccessHttp(HttpCase):
         cls.ticket = cls.env["it.helpdesk.ticket"].with_user(cls.requester).create({
             "subject": "Private helpdesk subject", "employee_id": employee.id,
         })
+        other_company = cls.env["res.company"].create({"name": "HTTP other company"})
+        cls.cross_company_ticket = cls.env["it.helpdesk.ticket"].sudo().create({
+            "subject": "Other company private subject", "employee_id": employee.id,
+            "requester_id": cls.outsider.id, "company_id": other_company.id,
+            "name": "HD-HTTP-OTHER", "state": "draft",
+        })
 
     def _rpc(self, method, ids, extra_args=None):
         payload = {"params": {
@@ -54,9 +60,9 @@ class TestTicketAccessHttp(HttpCase):
     def test_rpc_write_has_uniform_denial_for_hidden_and_missing_ids(self):
         self.authenticate(self.outsider.login, "test-only-password")
         errors = []
-        for ticket_id in (self.ticket.id, 999999999):
+        for ticket_id in (self.ticket.id, self.cross_company_ticket.id, 999999999):
             response = self._rpc("write", [ticket_id], [{"subject": "Overwritten"}])
             self.assertNotIn("result", response)
             errors.append(response["error"]["data"]["message"])
-        self.assertEqual(errors, ["ไม่สามารถดำเนินการกับรายการนี้ได้"] * 2)
+        self.assertEqual(errors, ["ไม่สามารถดำเนินการกับรายการนี้ได้"] * 3)
         self.assertEqual(self.ticket.subject, "Private helpdesk subject")
