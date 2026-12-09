@@ -52,6 +52,7 @@ Open <http://127.0.0.1:8069/web/database/manager>, create a database with **Load
 - **Automated:** `odoo -d <test_database> -i it_helpdesk --test-enable --test-tags /it_helpdesk --stop-after-init` (tests in workflow, security and HTTP access files).
 - **RPC:** `test_ticket_access_http.py` authenticates as a user who can open Helpdesk but cannot read another user's request, posts to `/web/dataset/call_kw/it.helpdesk.ticket/web_read` (the call the web client makes), and asserts the ticket subject is not leaked and that a hidden ticket gives the same denial as a missing ID.
 - **Web client:** after setting demo passwords, sign in as each demo user and compare menus: My Requests, Department Approvals, IT Queue, My IT Work, Company Transfers. Walk one ticket through submit, approve, assign, start and close.
+
 ## ภาษาไทย
 
 โมดูลนี้เพิ่มระบบแจ้งปัญหา IT ให้ Odoo 18 Community ตั้งแต่พนักงานส่งคำขอ หัวหน้าฝ่ายอนุมัติ หัวหน้าทีม IT จัดลำดับและมอบหมายงาน จนเจ้าหน้าที่บันทึกผลและปิดเคส รวมถึงจัดการคำขอเมื่อพนักงานย้ายบริษัท
@@ -187,3 +188,7 @@ On an existing test database, replace `-i` with `-u`. Keep test databases separa
 2. A requester cannot cancel a case once it enters the IT queue. IT must continue the workflow and close it with an appropriate resolution note, including when the issue has resolved itself.
 3. Company transfer cancellation is available only before approval, in draft, pending approval, or returned states. If the employee moves company after the request enters the IT queue, the IT team in the original company must complete and close the case.
 4. A department manager who is also the requester can approve their own ticket when HR routing assigns them as approver. The MVP does not escalate such requests to a higher manager.
+
+## License
+
+Licensed under the [GNU Lesser General Public License v3.0 (LGPL-3.0)](LICENSE), matching `'license': 'LGPL-3'` in `it_helpdesk/__manifest__.py`.
