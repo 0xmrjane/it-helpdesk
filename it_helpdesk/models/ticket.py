@@ -32,10 +32,10 @@ class HelpdeskTicket(models.Model):
     _description = "Employee IT request"
     _inherit = ["mail.thread", "mail.activity.mixin"]
 
-    name = fields.Char(required=True, readonly=True, copy=False, index=True)
-    requester_id = fields.Many2one("res.users", required=True, readonly=True, copy=False)
+    name = fields.Char(required=True, readonly=True, copy=False, index=True, default="New")
+    requester_id = fields.Many2one("res.users", required=True, readonly=True, copy=False, default=lambda self: self.env.user)
     employee_id = fields.Many2one("hr.employee", required=True, readonly=True, ondelete="restrict", copy=False, check_company=False)
-    company_id = fields.Many2one("res.company", required=True, readonly=True, copy=False)
+    company_id = fields.Many2one("res.company", required=True, readonly=True, copy=False, default=lambda self: self.env.company)
     subject = fields.Char(required=True)
     description = fields.Text()
     category_id = fields.Many2one("it.helpdesk.category", ondelete="restrict")
@@ -76,12 +76,19 @@ class HelpdeskTicket(models.Model):
         for values in vals_list:
             if set(values) - CREATE_ALLOWED_FIELDS:
                 _deny()
-            employee = self.env["hr.employee"].sudo().browse(values.get("employee_id")).exists()
+            employee_id = values.get("employee_id")
+            if employee_id:
+                employee = self.env["hr.employee"].sudo().browse(employee_id).exists()
+            else:
+                employee = self.env["hr.employee"].sudo().search([
+                    ("user_id", "=", self.env.uid), ("active", "=", True),
+                    ("company_id", "=", self.env.company.id),
+                ], limit=1)
             if not employee or not employee.active or employee.user_id != self.env.user or employee.company_id not in self.env.companies:
                 raise ValidationError(_("Employee must be active and belong to the current user and an enabled company."))
             company = employee.company_id
             number = self.env["ir.sequence"].sudo().with_company(company).next_by_code(self._name)
-            prepared.append(dict(values, name=number, state="draft", requester_id=self.env.uid, company_id=company.id))
+            prepared.append(dict(values, employee_id=employee.id, name=number, state="draft", requester_id=self.env.uid, company_id=company.id))
         return super().create(prepared)
 
     def _check_ticket_write_access(self):

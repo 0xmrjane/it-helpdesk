@@ -59,6 +59,11 @@ class TestTicketSecurity(TransactionCase):
         ticket.write({"subject": "Updated"})
         self.assertEqual(ticket.subject, "Updated")
 
+    def test_create_without_employee_field_uses_own_active_employee(self):
+        ticket = self.env["it.helpdesk.ticket"].with_user(self.user).create({"subject": "Web form request"})
+        self.assertEqual(ticket.employee_id.sudo(), self.employee)
+        self.assertEqual(ticket.requester_id, self.user)
+
     def test_reserved_create_context_write_and_copy(self):
         model = self.env["it.helpdesk.ticket"].with_user(self.user)
         values = {"subject": "Laptop issue", "employee_id": self.employee.id}

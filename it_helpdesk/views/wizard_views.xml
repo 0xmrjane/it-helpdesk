@@ -1,0 +1,18 @@
+<odoo>
+    <record id="view_reason_wizard_form" model="ir.ui.view">
+        <field name="name">it.helpdesk.reason.wizard.form</field><field name="model">it.helpdesk.reason.wizard</field>
+        <field name="arch" type="xml"><form string="Provide reason"><group><field name="ticket_id"/><field name="action_type"/><field name="reason"/></group><footer><button name="action_confirm" type="object" string="Confirm" class="btn-primary"/><button string="Cancel" special="cancel"/></footer></form></field>
+    </record>
+    <record id="view_assign_wizard_form" model="ir.ui.view">
+        <field name="name">it.helpdesk.assign.wizard.form</field><field name="model">it.helpdesk.assign.wizard</field>
+        <field name="arch" type="xml"><form string="Assign IT request"><group><field name="ticket_id"/><field name="action_type"/><field name="assignee_id" domain="[('active', '=', True)]"/></group><footer><button name="action_confirm" type="object" string="Confirm" class="btn-primary"/><button string="Cancel" special="cancel"/></footer></form></field>
+    </record>
+    <record id="view_priority_wizard_form" model="ir.ui.view">
+        <field name="name">it.helpdesk.priority.wizard.form</field><field name="model">it.helpdesk.priority.wizard</field>
+        <field name="arch" type="xml"><form string="Set IT priority"><group><field name="ticket_id"/><field name="priority"/></group><footer><button name="action_confirm" type="object" string="Confirm" class="btn-primary"/><button string="Cancel" special="cancel"/></footer></form></field>
+    </record>
+    <record id="view_close_wizard_form" model="ir.ui.view">
+        <field name="name">it.helpdesk.close.wizard.form</field><field name="model">it.helpdesk.close.wizard</field>
+        <field name="arch" type="xml"><form string="Close IT request"><group><field name="ticket_id"/><field name="resolution_note"/></group><footer><button name="action_confirm" type="object" string="Confirm" class="btn-primary"/><button string="Cancel" special="cancel"/></footer></form></field>
+    </record>
+</odoo>
