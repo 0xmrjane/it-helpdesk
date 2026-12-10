@@ -1,0 +1,18 @@
+<odoo>
+    <record id="view_ticket_form_asset" model="ir.ui.view">
+        <field name="name">it.helpdesk.ticket.form.asset</field>
+        <field name="model">it.helpdesk.ticket</field>
+        <field name="inherit_id" ref="it_helpdesk.view_ticket_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="company_id" invisible="1"/>
+                <field name="asset_id" string="Equipment"
+                       domain="[('company_id', '=', company_id), ('holder_user_id', '=', requester_id), ('active', '=', True)]"
+                       readonly="state not in ['draft', 'returned'] or requester_id != uid"
+                       options="{'no_create': True, 'no_open': True}"/>
+                <button name="action_open_asset" type="object" string="Open equipment"
+                        invisible="not asset_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

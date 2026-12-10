@@ -8,6 +8,7 @@
     "data": [
         "security/asset_security.xml",
         "security/ir.model.access.csv",
+        "views/ticket_views.xml",
     ],
     "installable": True,
 }
