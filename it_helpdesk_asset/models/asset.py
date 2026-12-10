@@ -32,11 +32,18 @@ class HelpdeskAsset(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        seen = set()
         for vals in vals_list:
             if "serial" in vals:
                 vals["serial"] = normalize_serial(vals["serial"])
             company_id = vals.get("company_id") or self.env.company.id
-            self._check_serial_available(company_id, vals.get("serial"))
+            serial = vals.get("serial")
+            if serial:
+                key = (company_id, serial)
+                if key in seen:
+                    raise ValidationError(_("This serial number is already used in this company."))
+                seen.add(key)
+            self._check_serial_available(company_id, serial)
         return super().create(vals_list)
 
     def write(self, vals):
@@ -45,9 +52,15 @@ class HelpdeskAsset(models.Model):
         if "serial" in vals:
             vals = dict(vals, serial=normalize_serial(vals["serial"]))
         if {"serial", "company_id"} & set(vals):
+            seen = set()
             for asset in self:
                 company_id = vals.get("company_id", asset.company_id.id)
                 serial = vals["serial"] if "serial" in vals else asset.serial
+                if serial:
+                    key = (company_id, serial)
+                    if key in seen:
+                        raise ValidationError(_("This serial number is already used in this company."))
+                    seen.add(key)
                 self._check_serial_available(company_id, serial, exclude_id=asset.id)
         return super().write(vals)
 

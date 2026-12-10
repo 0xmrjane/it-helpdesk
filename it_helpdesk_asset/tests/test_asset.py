@@ -55,10 +55,31 @@ class TestAsset(TransactionCase):
         self.assertEqual(asset.serial, "XY-9")
 
     def test_blank_serials_are_null_and_coexist(self):
+        created = self.env["it.helpdesk.asset"]
         for raw in (None, "", "   "):
-            self.assertFalse(self._asset(self.requester, serial=raw).serial)
+            asset = self._asset(self.requester, serial=raw)
+            self.assertFalse(asset.serial)
+            created |= asset
+        self.env.cr.execute("SELECT serial FROM it_helpdesk_asset WHERE id IN %s", (tuple(created.ids),))
+        self.assertEqual(self.env.cr.fetchall(), [(None,), (None,), (None,)])
         rows = self.env["it.helpdesk.asset"].search([("company_id", "=", self.company.id), ("serial", "=", False)])
         self.assertGreaterEqual(len(rows), 3)
+
+    def test_duplicate_serial_in_batch_create_rejected(self):
+        with self.assertRaises(ValidationError):
+            self.env["it.helpdesk.asset"].create([
+                {"name": "A", "company_id": self.company.id, "holder_user_id": self.requester.id, "serial": "BATCH-1"},
+                {"name": "B", "company_id": self.company.id, "holder_user_id": self.requester.id, "serial": " batch-1 "},
+            ])
+        self.assertEqual(self.env["it.helpdesk.asset"].search_count([("serial", "=", "BATCH-1")]), 0)
+
+    def test_duplicate_serial_in_batch_write_rejected(self):
+        a = self._asset(self.requester, serial="W-1")
+        b = self._asset(self.requester, serial="W-2")
+        with self.assertRaises(ValidationError):
+            (a | b).write({"serial": " w-same "})
+        self.assertEqual(a.serial, "W-1")
+        self.assertEqual(b.serial, "W-2")
 
     def test_duplicate_serial_same_company_rejected_after_normalization(self):
         self._asset(self.requester, serial="DUP-1")
