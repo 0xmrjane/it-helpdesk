@@ -66,17 +66,17 @@ flowchart LR
 ### Existing Odoo 18 / ติดตั้งบน Odoo 18 ที่มีอยู่แล้ว
 
 1. Verify Odoo is version **18.0** and back up the target database first.
-2. Copy the `it_helpdesk` folder into a directory listed in Odoo's `addons_path` (or add its path and restart the Odoo service).
+2. Copy both `it_helpdesk` and `it_helpdesk_asset` folders into a directory listed in Odoo's `addons_path` (or add the repository root and restart the Odoo service).
 3. Sign in as administrator, enable **Developer Mode**, and run **Apps → Update Apps List**.
-4. Search for **IT Helpdesk** and click **Activate**.
+4. Search for **IT Helpdesk** and click **Activate**, then activate **IT Helpdesk Asset**.
 5. Assign roles in **Settings → Users** and verify employee/department manager records.
 
 No manual PostgreSQL changes are required; Odoo manages schema updates and dependencies (`base`, `hr`, `mail`) during activation.
 
 > 1. ตรวจว่า Odoo เป็นเวอร์ชัน **18.0** และสำรองฐานข้อมูลที่จะติดตั้งก่อน
-> 2. นำโฟลเดอร์ `it_helpdesk` ไปไว้ในตำแหน่งที่อยู่ใน `addons_path` ของ Odoo (หรือเพิ่ม path แล้วรีสตาร์ตบริการ Odoo)
+> 2. นำทั้งโฟลเดอร์ `it_helpdesk` และ `it_helpdesk_asset` ไปไว้ในตำแหน่งที่อยู่ใน `addons_path` ของ Odoo (หรือเพิ่ม root ของ repo แล้วรีสตาร์ตบริการ Odoo)
 > 3. เข้าระบบด้วยบัญชีผู้ดูแล เปิด **Developer Mode** แล้วไปที่ **Apps → Update Apps List**
-> 4. ค้นหา **IT Helpdesk** แล้วกด **Activate**
+> 4. ค้นหา **IT Helpdesk** แล้วกด **Activate** จากนั้นติดตั้ง **IT Helpdesk Asset**
 > 5. ไปที่ **Settings → Users** เพื่อกำหนดบทบาทและตรวจข้อมูลพนักงาน/หัวหน้าฝ่าย
 >
 > ไม่ต้องแก้ PostgreSQL หรือสร้างตารางเอง Odoo จะปรับโครงสร้างฐานข้อมูลและจัดการโมดูล dependency (`base`, `hr`, `mail`) ให้ระหว่างติดตั้ง
@@ -94,11 +94,11 @@ docker compose up -d
 
 Open <http://127.0.0.1:8069/web/database/manager>, create a database (check **Load demonstration data** only if you want sample records), sign in as administrator, and activate **IT Helpdesk** followed by **IT Helpdesk Asset** in **Apps**. For a persistent local password, create an untracked `.env` file with `ODOO_DB_PASSWORD=<your password>` (do not commit it). Stop the services with `docker compose down`; database and filestore data remain in named volumes.
 
-*Environment note:* Docker execution was unavailable in the development environment because Windows virtualization was disabled; the addon was installed and verified against a fresh PostgreSQL database using a native Odoo 18 checkout (18 automated tests passed), and `docker-compose.yml` was not executed in that environment.
+*Environment note:* The current native Odoo 18 clean-checkout test is documented below. `docker compose config` was validated, but Docker Desktop's Linux engine did not start in this environment, so the Compose stack was not executed here.
 
 > เปิด <http://127.0.0.1:8069/web/database/manager> สร้างฐานข้อมูล (เลือก **Load demonstration data** เฉพาะเมื่อต้องการข้อมูลตัวอย่าง) เข้าระบบผู้ดูแล แล้วติดตั้ง **IT Helpdesk** ตามด้วย **IT Helpdesk Asset** ในหน้า **Apps** หากต้องการเก็บรหัสผ่านในเครื่อง ให้สร้างไฟล์ `.env` ที่ไม่ถูก commit พร้อมค่า `ODOO_DB_PASSWORD=<รหัสผ่าน>` หยุดบริการด้วย `docker compose down` โดยข้อมูลฐานข้อมูลและ filestore ยังอยู่ใน Docker volumes
 >
-> *หมายเหตุสภาพแวดล้อมพัฒนา:* เครื่องที่ใช้พัฒนายังรัน Docker ไม่ได้เพราะ virtualization ถูกปิด จึงได้ติดตั้งและทดสอบบน Odoo 18 และ PostgreSQL แบบ native บนฐานข้อมูลใหม่ (ชุดทดสอบผ่านครบ 18 เคส) โดยยังไม่ได้รัน `docker-compose.yml` บนเครื่องดังกล่าว
+> *หมายเหตุสภาพแวดล้อมพัฒนา:* ผลทดสอบ clean checkout ด้วย Odoo 18 แบบ native อยู่ด้านล่าง `docker compose config` ผ่าน แต่ Docker Desktop Linux engine ใช้งานไม่ได้ในสภาพแวดล้อมนี้ จึงยังไม่ได้รัน Compose stack
 
 ### Demonstration Data / ข้อมูลตัวอย่าง
 
@@ -116,6 +116,17 @@ The demo device **Demo Operations Laptop** (`DEMO-LT-001`, warranty through 2027
 >
 > เครื่องตัวอย่าง **Demo Operations Laptop** (`DEMO-LT-001` หมดประกัน 2027-01-15) มีเคสที่ซ่อมเสร็จแล้ว เคสกำลังทำ และเคสรออนุมัติ ตั้งรหัสผ่านให้บัญชีเดโมใน **Settings → Users** ก่อนสาธิต: ผู้แจ้ง `helpdesk.demo.requester` สร้างเคสและเลือกเครื่อง → หัวหน้า `helpdesk.demo.manager` อนุมัติ → ผู้จัดการ IT `helpdesk.demo.it.manager` มอบหมาย → เจ้าหน้าที่ `helpdesk.demo.staff` เริ่มงานและปิดพร้อมผลการแก้ไข → กลับมาดูประวัติบนหน้าเครื่อง
 
+### Module structure / โครงสร้างโมดูล
+
+```mermaid
+flowchart LR
+    H[it_helpdesk<br/>ticket workflow and ticket rules] --> A[it_helpdesk_asset<br/>equipment registry and asset_id]
+    A --> R[Equipment history action]
+    R --> T[Ticket search under the viewer's ACL and record rules]
+```
+
+> `it_helpdesk_asset` ขยาย Ticket ผ่านจุดขยายฟิลด์ที่อนุญาตของ `it_helpdesk` และหน้า History ค้นหา Ticket ด้วยสิทธิ์ของผู้ใช้ที่เปิดหน้า ไม่ใช้ `sudo()` อ่านประวัติ
+
 ## Screenshots / ภาพหน้าจอ
 
 Captured from an isolated Odoo 18 test database using role-specific accounts.
@@ -127,6 +138,16 @@ Captured from an isolated Odoo 18 test database using role-specific accounts.
 ![IT manager queue](docs/images/it-queue.png)
 
 ![IT staff work list](docs/images/my-it-work.png)
+
+The following screenshots were captured on a disposable native Odoo 18 database during a four-role web walkthrough. The requester selected `DEMO-LT-001`, the department manager approved, the IT manager assigned the ticket, and IT staff closed it with a resolution note. The IT manager's history view shows the new closed ticket beside the earlier repair, while a pending approval ticket remains hidden by the ticket rule.
+
+> ภาพต่อไปนี้มาจากการเดิน Web Client จริงบนฐานทดสอบ Odoo 18: ผู้แจ้งเลือกเครื่อง หัวหน้าอนุมัติ ผู้จัดการ IT มอบหมาย และเจ้าหน้าที่ปิดเคสพร้อมผลการแก้ไข หน้า History ของผู้จัดการ IT เห็นเคสใหม่และเคสซ่อมก่อนหน้า โดยเคสรออนุมัติยังถูกซ่อนตามสิทธิ์ Ticket
+
+![Requester selects a laptop on a new ticket](docs/images/ticket-equipment-selection.png)
+
+![IT manager sees the equipment holder, serial and warranty](docs/images/equipment-form.png)
+
+![IT manager sees permitted repair history and resolution notes](docs/images/equipment-history.png)
 
 ## Testing / การทดสอบ
 

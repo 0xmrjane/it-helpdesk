@@ -2,6 +2,7 @@
     <record id="view_ticket_asset_history_list" model="ir.ui.view">
         <field name="name">it.helpdesk.ticket.asset.history.list</field>
         <field name="model">it.helpdesk.ticket</field>
+        <field name="priority" eval="90"/>
         <field name="arch" type="xml">
             <list string="Equipment history" create="0" edit="0" delete="0">
                 <field name="name"/>

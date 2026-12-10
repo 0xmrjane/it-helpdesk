@@ -3,27 +3,33 @@
 
     <record id="demo_user_employee" model="res.users">
         <field name="name">Helpdesk Demo Requester</field><field name="login">helpdesk.demo.requester</field>
+        <field name="email">helpdesk.demo.requester@example.invalid</field>
         <field name="company_id" ref="base.main_company"/><field name="company_ids" eval="[(6, 0, [ref('base.main_company'), ref('demo_company_other')])]"/>
         <field name="groups_id" eval="[(6, 0, [ref('group_employee')])]"/>
     </record>
     <record id="demo_user_manager" model="res.users">
         <field name="name">Helpdesk Demo Department Manager</field><field name="login">helpdesk.demo.manager</field>
+        <field name="email">helpdesk.demo.manager@example.invalid</field>
         <field name="company_id" ref="base.main_company"/><field name="groups_id" eval="[(6, 0, [ref('group_dept_manager')])]"/>
     </record>
     <record id="demo_user_staff" model="res.users">
         <field name="name">Helpdesk Demo IT Staff</field><field name="login">helpdesk.demo.staff</field>
+        <field name="email">helpdesk.demo.staff@example.invalid</field>
         <field name="company_id" ref="base.main_company"/><field name="groups_id" eval="[(6, 0, [ref('group_it_staff')])]"/>
     </record>
     <record id="demo_user_it_manager" model="res.users">
         <field name="name">Helpdesk Demo IT Manager</field><field name="login">helpdesk.demo.it.manager</field>
+        <field name="email">helpdesk.demo.it.manager@example.invalid</field>
         <field name="company_id" ref="base.main_company"/><field name="groups_id" eval="[(6, 0, [ref('group_it_manager')])]"/>
     </record>
     <record id="demo_user_transfer" model="res.users">
         <field name="name">Helpdesk Demo Transfer Admin</field><field name="login">helpdesk.demo.transfer</field>
+        <field name="email">helpdesk.demo.transfer@example.invalid</field>
         <field name="company_id" ref="base.main_company"/><field name="groups_id" eval="[(6, 0, [ref('group_transfer_admin')])]"/>
     </record>
     <record id="demo_user_multi" model="res.users">
         <field name="name">Helpdesk Demo Requester and Approver</field><field name="login">helpdesk.demo.multi</field>
+        <field name="email">helpdesk.demo.multi@example.invalid</field>
         <field name="company_id" ref="base.main_company"/><field name="groups_id" eval="[(6, 0, [ref('group_employee'), ref('group_dept_manager')])]"/>
     </record>
 

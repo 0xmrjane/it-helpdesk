@@ -144,3 +144,8 @@ class TestTicketAsset(TransactionCase):
         with self.assertRaises(AccessError):
             self.mine.with_user(self.other_requester).with_context(
                 allowed_company_ids=[self.company.id]).action_open_ticket_history()
+
+    def test_history_list_does_not_replace_default_ticket_list(self):
+        default_view = self.env["it.helpdesk.ticket"].with_user(self.requester).get_view(view_type="list")
+        self.assertEqual(default_view["id"], self.env.ref("it_helpdesk.view_ticket_list").id)
+        self.assertNotIn('create="0"', default_view["arch"])
