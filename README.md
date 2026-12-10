@@ -2,9 +2,9 @@
 
 ## Overview / ภาพรวม
 
-**IT Helpdesk for Odoo 18 Community** (`it_helpdesk`) is an addon that routes employee IT requests through department approval, IT triage, assignment, and resolution, with company-transfer handling and per-role, per-company access control. It depends on Odoo `base`, `hr`, and `mail`. Companion Odoo development tooling: [odoo-dev-mcp](https://github.com/Mrjane888/odoo-dev-mcp).
+**IT Helpdesk for Odoo 18 Community** (`it_helpdesk`) routes employee IT requests through department approval, IT triage, assignment, and resolution. The companion addon **IT Helpdesk Asset** (`it_helpdesk_asset`) links each request to an assigned device so IT can see its holder, serial, warranty, and permitted repair history. The modules enforce role and company access on the server. Helpdesk depends on Odoo `base`, `hr`, and `mail`; Asset depends on Helpdesk. Companion Odoo development tooling: [odoo-dev-mcp](https://github.com/Mrjane888/odoo-dev-mcp).
 
-> โมดูล **IT Helpdesk for Odoo 18 Community** (`it_helpdesk`) เพิ่มระบบแจ้งปัญหา IT ให้ Odoo 18 Community ตั้งแต่พนักงานส่งคำขอ หัวหน้าฝ่ายอนุมัติ หัวหน้าทีม IT จัดลำดับและมอบหมายงาน จนเจ้าหน้าที่บันทึกผลและปิดเคส รวมถึงจัดการคำขอเมื่อพนักงานย้ายบริษัท และจำกัดสิทธิ์ตามบทบาทและบริษัท โดยต้องใช้โมดูล `base`, `hr` และ `mail` โปรเจกต์เครื่องมือพัฒนา Odoo ที่ใช้คู่กัน: [odoo-dev-mcp](https://github.com/Mrjane888/odoo-dev-mcp)
+> โมดูล **IT Helpdesk for Odoo 18 Community** (`it_helpdesk`) จัดการคำขอ IT ตั้งแต่พนักงานส่งคำขอ หัวหน้าฝ่ายอนุมัติ ทีม IT รับงาน จนบันทึกผลและปิดเคส โมดูลเสริม **IT Helpdesk Asset** (`it_helpdesk_asset`) ผูกเคสกับเครื่องที่พนักงานถือครอง เพื่อให้ IT ดูผู้ถือครอง serial วันหมดประกัน และประวัติซ่อมที่ตนมีสิทธิ์อ่านได้ กฎสิทธิ์ตรวจทั้งบทบาทและบริษัทฝั่งเซิร์ฟเวอร์ Helpdesk ใช้ `base`, `hr`, `mail` และ Asset ขึ้นกับ Helpdesk โปรเจกต์เครื่องมือพัฒนา Odoo ที่ใช้คู่กัน: [odoo-dev-mcp](https://github.com/Mrjane888/odoo-dev-mcp)
 
 ## Workflow / ขั้นตอนการทำงาน
 
@@ -127,6 +127,10 @@ flowchart LR
 
 > `it_helpdesk_asset` ขยาย Ticket ผ่านจุดขยายฟิลด์ที่อนุญาตของ `it_helpdesk` และหน้า History ค้นหา Ticket ด้วยสิทธิ์ของผู้ใช้ที่เปิดหน้า ไม่ใช้ `sudo()` อ่านประวัติ
 
+The equipment dropdown helps requesters find their own device, while create/write validation independently checks the current holder, company, and editable ticket state for direct RPC calls. The history action searches tickets as the viewer; its visible count is computed in that user's company context. A directly embedded One2many list was removed because it exposed hidden ticket IDs during testing. This keeps the asset page from bypassing the existing ticket rules.
+
+> รายการเลือกเครื่องช่วยให้หาเครื่องของตนง่าย แต่การสร้าง/แก้ Ticket ตรวจผู้ถือครอง บริษัท และสถานะอีกครั้งที่ ORM แม้เรียก RPC ตรง หน้า History ค้นหา Ticket ด้วยสิทธิ์ผู้ใช้จริงและนับเฉพาะเคสที่มองเห็นได้ตามบริษัทที่เปิดใช้งาน ระหว่างทดสอบพบว่าการฝัง One2many เปิดเผย ID ของเคสที่ถูกซ่อน จึงเปลี่ยนเป็นปุ่มเปิดรายการที่ผ่านกฎ Ticket เดิม
+
 ## Screenshots / ภาพหน้าจอ
 
 Captured from an isolated Odoo 18 test database using role-specific accounts.
@@ -164,8 +168,12 @@ Run the automated suite against a separate test database (replace `-i` with `-u`
 > รันชุดทดสอบอัตโนมัติบนฐานข้อมูลทดสอบแยก (เปลี่ยน `-i` เป็น `-u` หากติดตั้งโมดูลไว้แล้วในฐานข้อมูลทดสอบ):
 
 ```text
-odoo -d <test_database> -i it_helpdesk,it_helpdesk_asset --test-enable --test-tags /it_helpdesk,/it_helpdesk_asset --stop-after-init
+python path/to/odoo/odoo-bin --addons-path=path/to/odoo/addons,path/to/it-helpdesk -d <new_test_database> -i it_helpdesk,it_helpdesk_asset --test-enable --test-tags=/it_helpdesk,/it_helpdesk_asset --stop-after-init
 ```
+
+For an external PostgreSQL service, also pass `--db_host`, `--db_port`, `--db_user`, and `--db_password` as appropriate. On 2026-12-11, a clean checkout of commit `1f12e90` was installed with demo data on a newly created isolated PostgreSQL database under native Odoo 18: **52 tests, 0 failed, 0 errors** (`it_helpdesk` 26, `it_helpdesk_asset` 26). Both modules reached `installed`. The four-role Web Client walkthrough was completed on a disposable database: the linked ticket moved through `draft → pending_approval → queued → assigned → in_progress → closed`, and the final resolution appeared in the device history. Docker Compose syntax was checked; the Docker engine was unavailable here.
+
+> หาก PostgreSQL อยู่แยกจาก Odoo ให้เพิ่ม `--db_host`, `--db_port`, `--db_user` และ `--db_password` ตามระบบ วันที่ 2026-12-11 ติดตั้ง clean checkout ของ commit `1f12e90` พร้อมข้อมูลเดโมบนฐาน PostgreSQL ใหม่ที่แยกไว้ด้วย Odoo 18 แบบ native: **52 เทส, 0 failed, 0 errors** (`it_helpdesk` 26, `it_helpdesk_asset` 26) สองโมดูลเป็น `installed` และเดิน Web Client ครบสี่บทบาทจาก `draft → pending_approval → queued → assigned → in_progress → closed` โดยผลซ่อมปรากฏในประวัติเครื่อง ตรวจไวยากรณ์ Docker Compose แล้ว แต่ engine ใช้งานไม่ได้ในเครื่องนี้
 
 ## Known Limitations / ข้อจำกัดปัจจุบัน
 
