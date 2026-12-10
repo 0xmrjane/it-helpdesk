@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_asset_employee,helpdesk.asset.employee,model_it_helpdesk_asset,it_helpdesk.group_employee,1,0,0,0
+access_asset_it_staff,helpdesk.asset.it.staff,model_it_helpdesk_asset,it_helpdesk.group_it_staff,1,0,0,0
+access_asset_it_manager,helpdesk.asset.it.manager,model_it_helpdesk_asset,it_helpdesk.group_it_manager,1,1,1,0
