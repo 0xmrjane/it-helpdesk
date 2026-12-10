@@ -70,11 +70,12 @@ class HelpdeskTicket(models.Model):
     def create(self, vals_list):
         if self.env.su:
             return super().create(vals_list)
-        if any("default_%s" % field in self.env.context for field in RESERVED_FIELDS):
+        if any("default_%s" % field in self.env.context for field in self._reserved_fields()):
             _deny()
+        allowed = self._create_allowed_fields()
         prepared = []
         for values in vals_list:
-            if set(values) - CREATE_ALLOWED_FIELDS:
+            if set(values) - allowed:
                 _deny()
             employee_id = values.get("employee_id")
             if employee_id:
@@ -89,7 +90,27 @@ class HelpdeskTicket(models.Model):
             company = employee.company_id
             number = self.env["ir.sequence"].sudo().with_company(company).next_by_code(self._name)
             prepared.append(dict(values, employee_id=employee.id, name=number, state="draft", requester_id=self.env.uid, company_id=company.id))
+        prepared = self._prepare_trusted_create_values(prepared)
         return super().create(prepared)
+
+    # Extension points. Each returns a fresh copy so subclasses cannot mutate the
+    # module-level constants, and hooks may add only trusted derived values.
+    def _create_allowed_fields(self):
+        return set(CREATE_ALLOWED_FIELDS)
+
+    def _write_allowed_fields(self):
+        return set(WRITE_ALLOWED_FIELDS)
+
+    def _reserved_fields(self):
+        return set(RESERVED_FIELDS)
+
+    def _prepare_trusted_create_values(self, prepared):
+        """Receive the list of fully prepared create dicts; return the list to persist."""
+        return prepared
+
+    def _prepare_trusted_write_values(self, vals):
+        """Receive the validated write dict; return the dict to persist."""
+        return vals
 
     def _check_ticket_write_access(self):
         if not self.ids:
@@ -110,11 +131,11 @@ class HelpdeskTicket(models.Model):
         self._check_ticket_write_access()
         if set(vals) <= MAIL_INTERNAL_FIELDS:
             return super().write(vals)
-        if set(vals) - WRITE_ALLOWED_FIELDS:
+        if set(vals) - self._write_allowed_fields():
             _deny()
         if any(ticket.requester_id != self.env.user or ticket.state not in ("draft", "returned") for ticket in self):
             _deny()
-        return super().write(vals)
+        return super().write(self._prepare_trusted_write_values(vals))
 
     def copy(self, default=None):
         if not self.env.su:
