@@ -24,6 +24,10 @@ class TestTicketAsset(TransactionCase):
             "name": "Ticket asset employee", "user_id": cls.requester.id,
             "company_id": cls.company.id,
         })
+        cls.other_employee = cls.env["hr.employee"].create({
+            "name": "Other ticket asset employee", "user_id": cls.other_requester.id,
+            "company_id": cls.company.id,
+        })
         assets = cls.env["it.helpdesk.asset"]
         cls.mine = assets.create({"name": "My laptop", "company_id": cls.company.id,
                                   "holder_user_id": cls.requester.id})
@@ -108,3 +112,35 @@ class TestTicketAsset(TransactionCase):
         self.mine.write({"holder_user_id": self.other_requester.id})
         with self.assertRaises(AccessError):
             ticket.action_open_asset()
+
+    def test_history_uses_ticket_record_rules(self):
+        mine = self._ticket(asset_id=self.mine.id)
+        hidden = self.env["it.helpdesk.ticket"].sudo().create({
+            "name": "HD-PRIOR-HOLDER", "subject": "Prior holder's private request",
+            "employee_id": self.other_employee.id,
+            "requester_id": self.other_requester.id,
+            "company_id": self.company.id,
+            "asset_id": self.mine.id,
+            "state": "draft",
+        })
+        asset = self.mine.with_user(self.requester).with_context(allowed_company_ids=[self.company.id])
+        action = asset.action_open_ticket_history()
+        self.assertEqual(action["domain"], [("asset_id", "=", self.mine.id)])
+        visible = self._ticket_model().search(action["domain"])
+        self.assertIn(mine, visible)
+        self.assertNotIn(hidden, visible)
+        self.assertEqual(asset.visible_ticket_count, 1)
+
+        manager_asset = self.mine.with_user(self.it_manager).with_context(allowed_company_ids=[self.company.id])
+        manager_action = manager_asset.action_open_ticket_history()
+        manager_visible = self.env["it.helpdesk.ticket"].with_user(self.it_manager).with_context(
+            allowed_company_ids=[self.company.id]).search(manager_action["domain"])
+        self.assertNotIn(hidden, manager_visible)
+        self.assertEqual(manager_asset.visible_ticket_count, 0)
+        hidden.sudo().write({"state": "queued"})
+        self.assertIn(hidden, self.env["it.helpdesk.ticket"].with_user(self.it_manager).with_context(
+            allowed_company_ids=[self.company.id]).search(manager_action["domain"]))
+
+        with self.assertRaises(AccessError):
+            self.mine.with_user(self.other_requester).with_context(
+                allowed_company_ids=[self.company.id]).action_open_ticket_history()

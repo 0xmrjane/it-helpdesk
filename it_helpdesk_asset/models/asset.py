@@ -24,6 +24,8 @@ class HelpdeskAsset(models.Model):
     assigned_date = fields.Date()
     warranty_until = fields.Date()
     active = fields.Boolean(default=True)
+    visible_ticket_count = fields.Integer(string="Visible tickets", compute="_compute_visible_ticket_count",
+                                          compute_sudo=False)
 
     _sql_constraints = [
         ("serial_company_unique", "UNIQUE(company_id, serial)",
@@ -87,3 +89,23 @@ class HelpdeskAsset(models.Model):
         for asset in self:
             if asset.assigned_date and asset.warranty_until and asset.warranty_until < asset.assigned_date:
                 raise ValidationError(_("Warranty end date cannot be earlier than the assigned date."))
+
+    @api.depends_context("uid", "allowed_company_ids")
+    def _compute_visible_ticket_count(self):
+        tickets = self.env["it.helpdesk.ticket"]
+        for asset in self:
+            asset.visible_ticket_count = tickets.search_count([("asset_id", "=", asset.id)])
+
+    def action_open_ticket_history(self):
+        self.ensure_one()
+        self.check_access("read")
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Equipment history"),
+            "res_model": "it.helpdesk.ticket",
+            "view_mode": "list,form",
+            "views": [(self.env.ref("it_helpdesk_asset.view_ticket_asset_history_list").id, "list"),
+                      (self.env.ref("it_helpdesk.view_ticket_form").id, "form")],
+            "domain": [("asset_id", "=", self.id)],
+            "context": {"create": False},
+        }

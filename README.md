@@ -83,20 +83,20 @@ No manual PostgreSQL changes are required; Odoo manages schema updates and depen
 
 ### Docker Compose / ติดตั้งด้วย Docker Compose
 
-On a machine with Docker Compose and virtualization enabled, set a database password and start the stack (`./it_helpdesk` is mounted automatically):
+On a machine with Docker Compose and virtualization enabled, set a database password and start the stack (both `./it_helpdesk` and `./it_helpdesk_asset` are mounted automatically):
 
-> บนเครื่องที่รัน Docker Compose และเปิด virtualization แล้ว ให้ตั้งรหัสผ่านฐานข้อมูลและเริ่มบริการ (ระบบ mount `./it_helpdesk` ให้อัตโนมัติ):
+> บนเครื่องที่รัน Docker Compose และเปิด virtualization แล้ว ให้ตั้งรหัสผ่านฐานข้อมูลและเริ่มบริการ (ระบบ mount ทั้ง `./it_helpdesk` และ `./it_helpdesk_asset` ให้อัตโนมัติ):
 
 ```powershell
 $env:ODOO_DB_PASSWORD = 'choose-a-strong-local-password'
 docker compose up -d
 ```
 
-Open <http://127.0.0.1:8069/web/database/manager>, create a database (check **Load demonstration data** only if you want sample records), sign in as administrator, and activate **IT Helpdesk** in **Apps**. For a persistent local password, create an untracked `.env` file with `ODOO_DB_PASSWORD=<your password>` (do not commit it). Stop the services with `docker compose down`; database and filestore data remain in named volumes.
+Open <http://127.0.0.1:8069/web/database/manager>, create a database (check **Load demonstration data** only if you want sample records), sign in as administrator, and activate **IT Helpdesk** followed by **IT Helpdesk Asset** in **Apps**. For a persistent local password, create an untracked `.env` file with `ODOO_DB_PASSWORD=<your password>` (do not commit it). Stop the services with `docker compose down`; database and filestore data remain in named volumes.
 
 *Environment note:* Docker execution was unavailable in the development environment because Windows virtualization was disabled; the addon was installed and verified against a fresh PostgreSQL database using a native Odoo 18 checkout (18 automated tests passed), and `docker-compose.yml` was not executed in that environment.
 
-> เปิด <http://127.0.0.1:8069/web/database/manager> สร้างฐานข้อมูล (เลือก **Load demonstration data** เฉพาะเมื่อต้องการข้อมูลตัวอย่าง) เข้าระบบผู้ดูแล แล้วติดตั้ง **IT Helpdesk** ในหน้า **Apps** หากต้องการเก็บรหัสผ่านในเครื่อง ให้สร้างไฟล์ `.env` ที่ไม่ถูก commit พร้อมค่า `ODOO_DB_PASSWORD=<รหัสผ่าน>` หยุดบริการด้วย `docker compose down` โดยข้อมูลฐานข้อมูลและ filestore ยังอยู่ใน Docker volumes
+> เปิด <http://127.0.0.1:8069/web/database/manager> สร้างฐานข้อมูล (เลือก **Load demonstration data** เฉพาะเมื่อต้องการข้อมูลตัวอย่าง) เข้าระบบผู้ดูแล แล้วติดตั้ง **IT Helpdesk** ตามด้วย **IT Helpdesk Asset** ในหน้า **Apps** หากต้องการเก็บรหัสผ่านในเครื่อง ให้สร้างไฟล์ `.env` ที่ไม่ถูก commit พร้อมค่า `ODOO_DB_PASSWORD=<รหัสผ่าน>` หยุดบริการด้วย `docker compose down` โดยข้อมูลฐานข้อมูลและ filestore ยังอยู่ใน Docker volumes
 >
 > *หมายเหตุสภาพแวดล้อมพัฒนา:* เครื่องที่ใช้พัฒนายังรัน Docker ไม่ได้เพราะ virtualization ถูกปิด จึงได้ติดตั้งและทดสอบบน Odoo 18 และ PostgreSQL แบบ native บนฐานข้อมูลใหม่ (ชุดทดสอบผ่านครบ 18 เคส) โดยยังไม่ได้รัน `docker-compose.yml` บนเครื่องดังกล่าว
 
@@ -105,6 +105,16 @@ Open <http://127.0.0.1:8069/web/database/manager>, create a database (check **Lo
 Enabling demo data on a disposable database loads six accounts (`helpdesk.demo.requester`, `helpdesk.demo.manager`, `helpdesk.demo.staff`, `helpdesk.demo.it.manager`, `helpdesk.demo.transfer`, and `helpdesk.demo.multi`, which combines employee and department manager roles), ten `HD-DEMO-*` tickets covering every workflow state plus an active company-transfer mismatch, a department, linked employees, a second company, and two categories. Set passwords in **Settings → Users** before signing in; no demo passwords are distributed. Do not load demo data in production databases.
 
 > เมื่อเปิด demo data บนฐานข้อมูลทดสอบ ระบบจะเพิ่มบัญชีตัวอย่าง 6 บัญชี (`helpdesk.demo.requester`, `helpdesk.demo.manager`, `helpdesk.demo.staff`, `helpdesk.demo.it.manager`, `helpdesk.demo.transfer` และ `helpdesk.demo.multi` ที่รวมบทบาทพนักงานและหัวหน้าฝ่าย) เคส `HD-DEMO-*` 10 ใบครอบคลุมทุกสถานะรวมเคสย้ายบริษัท พร้อมข้อมูลฝ่าย พนักงาน บริษัทที่สอง และ 2 หมวดหมู่ ต้องตั้งรหัสผ่านใน **Settings → Users** ก่อนใช้งาน (ไม่มีรหัสผ่านที่แจกไว้) และไม่ควรโหลด demo data ในฐานข้อมูลใช้งานจริง
+
+### Equipment history walkthrough / สาธิตประวัติอุปกรณ์
+
+Install **IT Helpdesk Asset** after **IT Helpdesk** on a disposable database with demo data enabled. The asset addon adds an **Equipment** menu for employees and IT roles. An employee sees equipment currently assigned to them; IT staff can read equipment in enabled companies; IT managers can maintain the registry. Open a device to see its serial number, holder, warranty date, and the count of tickets visible to you. **View tickets** opens the ticket list with status and resolution filtered to that device; Odoo still applies the ticket ACL and record rules.
+
+The demo device **Demo Operations Laptop** (`DEMO-LT-001`, warranty through 2027-01-15) has a closed case with the resolution “Reseated the memory module and verified three successful starts,” an in-progress case, and a new case awaiting approval. Set passwords for the demo users in **Settings → Users**; none are shipped. To demonstrate a fresh request, sign in as `helpdesk.demo.requester`, open **My Requests**, create a ticket and select that laptop, then **Submit**. Sign in as `helpdesk.demo.manager` to **Approve**, `helpdesk.demo.it.manager` to set priority and **Assign**, and `helpdesk.demo.staff` to **Start work** and **Close** with a resolution note. Return to **Equipment → Demo Operations Laptop** to inspect the new case alongside the earlier repair.
+
+> ติดตั้ง **IT Helpdesk Asset** ต่อจาก **IT Helpdesk** บนฐานทดสอบที่เปิดข้อมูลเดโม เมนู **Equipment** แสดงทะเบียนตามสิทธิ์: พนักงานเห็นเครื่องที่ตนถือครอง ทีม IT อ่านเครื่องในบริษัทที่เปิดใช้งาน และผู้จัดการ IT ดูแลทะเบียนได้ หน้าเครื่องแสดง serial ผู้ถือครอง วันหมดประกัน และจำนวนเคสที่ตนมองเห็น ปุ่ม **View tickets** เปิดรายการ ticket ของเครื่องพร้อมสถานะและผลการแก้ไข โดยยังใช้ ACL และ record rules ของ Ticket
+>
+> เครื่องตัวอย่าง **Demo Operations Laptop** (`DEMO-LT-001` หมดประกัน 2027-01-15) มีเคสที่ซ่อมเสร็จแล้ว เคสกำลังทำ และเคสรออนุมัติ ตั้งรหัสผ่านให้บัญชีเดโมใน **Settings → Users** ก่อนสาธิต: ผู้แจ้ง `helpdesk.demo.requester` สร้างเคสและเลือกเครื่อง → หัวหน้า `helpdesk.demo.manager` อนุมัติ → ผู้จัดการ IT `helpdesk.demo.it.manager` มอบหมาย → เจ้าหน้าที่ `helpdesk.demo.staff` เริ่มงานและปิดพร้อมผลการแก้ไข → กลับมาดูประวัติบนหน้าเครื่อง
 
 ## Screenshots / ภาพหน้าจอ
 
@@ -120,20 +130,20 @@ Captured from an isolated Odoo 18 test database using role-specific accounts.
 
 ## Testing / การทดสอบ
 
-- **Automated suite (3 files, 18 passing tests on clean checkout):** `test_ticket_workflow.py`, `test_ticket_security.py`, and `test_ticket_access_http.py`.
+- **Automated suite:** `it_helpdesk/tests` covers workflow, security, extension hooks, and HTTP access; `it_helpdesk_asset/tests` covers registry rules, ticket linking, and history access.
 - **RPC security test:** `test_ticket_access_http.py` authenticates as a user who can open Helpdesk but cannot read another user's request, posts to `/web/dataset/call_kw/it.helpdesk.ticket/web_read` (the JSON-RPC endpoint used by the web client), and asserts that no ticket fields leak and that a hidden ticket produces the same denial as a missing ID.
-- **Web client walkthrough:** after setting demo passwords, sign in as each demo account to verify role-scoped menus (**My Requests**, **Department Approvals**, **IT Queue**, **My IT Work**, **Company Transfers**) and walk a ticket from draft through submit, approve, assign, start, and close.
+- **Web client walkthrough:** after setting demo passwords, sign in as each demo account to verify role-scoped menus (**My Requests**, **Department Approvals**, **IT Queue**, **My IT Work**, **Company Transfers**, **Equipment**) and walk a device-linked ticket from draft through submit, approve, assign, start, and close.
 
-> - **ชุดทดสอบอัตโนมัติ (3 ไฟล์, 18 เคสผ่านทั้งหมดจาก clean checkout):** `test_ticket_workflow.py`, `test_ticket_security.py` และ `test_ticket_access_http.py`
+> - **ชุดทดสอบอัตโนมัติ:** `it_helpdesk/tests` ตรวจ workflow สิทธิ์ จุดขยาย และ HTTP ส่วน `it_helpdesk_asset/tests` ตรวจทะเบียน การผูกเครื่องกับ ticket และสิทธิ์ดูประวัติ
 > - **การทดสอบความปลอดภัยผ่าน RPC:** `test_ticket_access_http.py` ล็อกอินด้วยบัญชีที่เข้า Helpdesk ได้แต่ไม่มีสิทธิ์อ่านเคสของผู้อื่น ยิงคำขอไปที่ `/web/dataset/call_kw/it.helpdesk.ticket/web_read` (endpoint เดียวกับ web client) แล้วตรวจว่าไม่มีข้อมูลเคสรั่วไหล และการปฏิเสธสิทธิ์ของเคสที่ถูกซ่อนเหมือนกับกรณี ID ที่ไม่มีอยู่จริง
-> - **การทดสอบบน Web Client:** หลังตั้งรหัสผ่านบัญชีตัวอย่าง ให้สลับล็อกอินแต่ละบัญชีเพื่อตรวจเมนูตามบทบาท (**My Requests**, **Department Approvals**, **IT Queue**, **My IT Work**, **Company Transfers**) และทดลองเดินเคสตั้งแต่สร้าง ส่ง อนุมัติ มอบหมาย เริ่มงาน จนปิดเคส
+> - **การทดสอบบน Web Client:** หลังตั้งรหัสผ่านบัญชีตัวอย่าง ให้สลับล็อกอินแต่ละบัญชีเพื่อตรวจเมนูตามบทบาท (**My Requests**, **Department Approvals**, **IT Queue**, **My IT Work**, **Company Transfers**, **Equipment**) และทดลองเดินเคสที่ผูกอุปกรณ์ตั้งแต่สร้าง ส่ง อนุมัติ มอบหมาย เริ่มงาน จนปิดเคส
 
 Run the automated suite against a separate test database (replace `-i` with `-u` on an existing test database):
 
 > รันชุดทดสอบอัตโนมัติบนฐานข้อมูลทดสอบแยก (เปลี่ยน `-i` เป็น `-u` หากติดตั้งโมดูลไว้แล้วในฐานข้อมูลทดสอบ):
 
 ```text
-odoo -d <test_database> -i it_helpdesk --test-enable --test-tags /it_helpdesk --stop-after-init
+odoo -d <test_database> -i it_helpdesk,it_helpdesk_asset --test-enable --test-tags /it_helpdesk,/it_helpdesk_asset --stop-after-init
 ```
 
 ## Known Limitations / ข้อจำกัดปัจจุบัน

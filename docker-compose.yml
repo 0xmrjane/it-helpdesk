@@ -25,6 +25,7 @@ services:
       - "127.0.0.1:8069:8069"
     volumes:
       - ./it_helpdesk:/mnt/extra-addons/it_helpdesk:ro
+      - ./it_helpdesk_asset:/mnt/extra-addons/it_helpdesk_asset:ro
       - filestore:/var/lib/odoo
 volumes:
   database:

@@ -1,0 +1,56 @@
+<odoo>
+    <record id="demo_asset_laptop" model="it.helpdesk.asset">
+        <field name="name">Demo Operations Laptop</field>
+        <field name="asset_type">laptop</field>
+        <field name="serial">DEMO-LT-001</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="holder_user_id" ref="it_helpdesk.demo_user_employee"/>
+        <field name="assigned_date">2026-01-15</field>
+        <field name="warranty_until">2027-01-15</field>
+    </record>
+    <record id="demo_asset_printer" model="it.helpdesk.asset">
+        <field name="name">Demo Operations Printer</field>
+        <field name="asset_type">printer</field>
+        <field name="serial">DEMO-PR-001</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="holder_user_id" ref="it_helpdesk.demo_user_employee"/>
+    </record>
+    <record id="demo_asset_other_company" model="it.helpdesk.asset">
+        <field name="name">Demo Second Company Laptop</field>
+        <field name="asset_type">laptop</field>
+        <field name="serial">DEMO-LT-002</field>
+        <field name="company_id" ref="it_helpdesk.demo_company_other"/>
+        <field name="holder_user_id" ref="it_helpdesk.demo_user_employee"/>
+    </record>
+
+    <record id="demo_ticket_laptop_closed" model="it.helpdesk.ticket">
+        <field name="name">HD-ASSET-DEMO-001</field>
+        <field name="subject">Laptop failed to start last month</field>
+        <field name="description">Power light came on, but the screen stayed black.</field>
+        <field name="employee_id" ref="it_helpdesk.demo_employee"/>
+        <field name="requester_id" ref="it_helpdesk.demo_user_employee"/>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="asset_id" ref="demo_asset_laptop"/>
+        <field name="assignee_id" ref="it_helpdesk.demo_user_staff"/>
+        <field name="resolution_note">Reseated the memory module and verified three successful starts.</field>
+        <field name="state">closed</field>
+    </record>
+    <record id="demo_ticket_laptop_pending" model="it.helpdesk.ticket">
+        <field name="name">HD-ASSET-DEMO-002</field>
+        <field name="subject">Same laptop will not start again</field>
+        <field name="description">The same laptop now stops at a black screen after the power button is pressed.</field>
+        <field name="employee_id" ref="it_helpdesk.demo_employee"/>
+        <field name="requester_id" ref="it_helpdesk.demo_user_employee"/>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="asset_id" ref="demo_asset_laptop"/>
+        <field name="department_id" ref="it_helpdesk.demo_department"/>
+        <field name="approver_id" ref="it_helpdesk.demo_user_manager"/>
+        <field name="state">pending_approval</field>
+    </record>
+    <record id="it_helpdesk.demo_ticket_in_progress" model="it.helpdesk.ticket">
+        <field name="asset_id" ref="demo_asset_laptop"/>
+    </record>
+    <record id="it_helpdesk.demo_ticket_queued" model="it.helpdesk.ticket">
+        <field name="asset_id" ref="demo_asset_printer"/>
+    </record>
+</odoo>
